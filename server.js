@@ -38,6 +38,25 @@ function rejectionReason(text) {
   return null;
 }
 
+// Pick a random message nobody has received yet, and tag it so it is never given again.
+async function claimGift(messages, senderId) {
+  const filter = {
+    approved: true,
+    receivedAt: null, // matches entries that have no tag yet
+    senderId: { $nin: ['seed', senderId].filter(Boolean) },
+  };
+  for (;;) {
+    const [pick] = await messages.aggregate([{ $match: filter }, { $sample: { size: 1 } }]).toArray();
+    if (!pick) return undefined;
+    // Only succeeds if still untagged, in case someone else took it a split second ago.
+    const { modifiedCount } = await messages.updateOne(
+      { _id: pick._id, receivedAt: null },
+      { $set: { receivedAt: new Date() } }
+    );
+    if (modifiedCount === 1) return pick;
+  }
+}
+
 function createApp(getMessages) {
   const app = express();
   app.set('trust proxy', 1); // needed behind a hosting proxy so rate limits are per visitor
@@ -64,10 +83,7 @@ function createApp(getMessages) {
       const sendOnly = earlier < SEND_ONLY_COUNT;
 
       let gift;
-      if (!sendOnly) {
-        const filter = { approved: true, senderId: { $nin: ['seed', senderId].filter(Boolean) } };
-        [gift] = await messages.aggregate([{ $match: filter }, { $sample: { size: 1 } }]).toArray();
-      }
+      if (!sendOnly) gift = await claimGift(messages, senderId);
 
       await messages.insertOne({
         name,

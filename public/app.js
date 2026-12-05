@@ -126,7 +126,7 @@ async function openAdmin() {
   for (const entry of entries) {
     const item = document.createElement('li');
     const when = new Date(entry.createdAt).toLocaleString();
-    const details = () => `${entry.name}, ${when}${entry.approved ? '' : ' (not approved)'}`;
+    const details = () => `${entry.name}, ${when}${entry.approved ? '' : ' (not approved)'}${entry.receivedAt ? ' (already given)' : ''}`;
     const info = element('small', details());
     const remove = element('button', 'Delete');
     remove.type = 'button';
