@@ -126,7 +126,8 @@ async function openAdmin() {
   for (const entry of entries) {
     const item = document.createElement('li');
     const when = new Date(entry.createdAt).toLocaleString();
-    const status = entry.approved ? '' : ' (not approved)';
+    const details = () => `${entry.name}, ${when}${entry.approved ? '' : ' (not approved)'}`;
+    const info = element('small', details());
     const remove = element('button', 'Delete');
     remove.type = 'button';
     remove.addEventListener('click', async () => {
@@ -139,7 +140,27 @@ async function openAdmin() {
         alert(err.message);
       }
     });
-    item.append(element('p', entry.message), element('small', `${entry.name}, ${when}${status}`), remove);
+    item.append(element('p', entry.message), info);
+
+    if (!entry.approved) {
+      const approve = element('button', 'Approve');
+      approve.type = 'button';
+      approve.className = 'approve';
+      approve.addEventListener('click', async () => {
+        approve.disabled = true;
+        try {
+          await adminFetch(`/api/admin/messages/${entry._id}/approve`, 'PATCH');
+          entry.approved = true;
+          info.textContent = details();
+          approve.remove();
+        } catch (err) {
+          approve.disabled = false;
+          alert(err.message);
+        }
+      });
+      item.append(approve);
+    }
+    item.append(remove);
     list.append(item);
   }
   showCount();

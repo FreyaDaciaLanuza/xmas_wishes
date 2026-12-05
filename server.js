@@ -131,6 +131,22 @@ function createApp(getMessages) {
     }
   });
 
+  app.patch('/api/admin/messages/:id/approve', adminLimiter, requireAdmin, async (req, res) => {
+    try {
+      if (!ObjectId.isValid(req.params.id)) return res.status(400).json({ error: 'Bad ID.' });
+      const messages = await getMessages();
+      const { matchedCount } = await messages.updateOne(
+        { _id: new ObjectId(req.params.id) },
+        { $set: { approved: true } }
+      );
+      if (!matchedCount) return res.status(404).json({ error: 'Entry not found.' });
+      res.json({ approved: true });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: 'Could not approve.' });
+    }
+  });
+
   app.delete('/api/admin/messages/:id', adminLimiter, requireAdmin, async (req, res) => {
     try {
       if (!ObjectId.isValid(req.params.id)) return res.status(400).json({ error: 'Bad ID.' });
