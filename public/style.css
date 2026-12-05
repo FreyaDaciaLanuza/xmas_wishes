@@ -1,0 +1,54 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; min-height: 100vh; padding: 56px 16px 40px;
+  font-family: Nunito, system-ui, sans-serif; color: #2b2118;
+  background: radial-gradient(circle at top, #1d5c46, #0b2a24 55%, #061814);
+}
+main { position: relative; max-width: 520px; margin: 0 auto; }
+header { text-align: center; color: #fff8e7; }
+h1 { font-family: 'Mountains of Christmas', cursive; font-size: clamp(2.2rem, 9vw, 3.4rem); margin: 0; }
+.star { font-size: 3rem; color: #ffd75e; text-shadow: 0 0 18px #ffd75e; }
+.card {
+  background: #fffaf0; border-radius: 18px; padding: 24px; margin-top: 24px;
+  border: 4px solid #b3202a; box-shadow: 0 12px 40px #0008;
+}
+label { display: block; font-weight: 700; margin: 0 0 6px; }
+input, textarea {
+  width: 100%; font: inherit; padding: 12px; margin-bottom: 14px;
+  border: 2px solid #d8c9a8; border-radius: 10px; background: #fff;
+}
+textarea { resize: vertical; margin-bottom: 4px; }
+input:focus, textarea:focus, button:focus-visible { outline: 3px solid #ffd75e; }
+.count { text-align: right; font-size: .85rem; color: #6f6250; }
+.note { font-size: .85rem; color: #6f6250; }
+.error { color: #b3202a; font-weight: 700; min-height: 1.2em; margin: 4px 0; }
+button {
+  width: 100%; font: inherit; font-weight: 700; padding: 14px; cursor: pointer;
+  color: #fff; background: #b3202a; border: 0; border-radius: 999px;
+}
+button:hover { background: #8f1820; }
+button:disabled { opacity: .6; cursor: wait; }
+.gift { text-align: center; animation: pop .5s ease-out; }
+.gift h2 { font-family: 'Mountains of Christmas', cursive; font-size: 2.2rem; color: #1d5c46; margin: 0; }
+blockquote { font-size: 1.3rem; margin: 20px 0 8px; overflow-wrap: anywhere; }
+.from { font-style: italic; }
+.lights {
+  position: fixed; top: 0; left: 0; right: 0; height: 28px;
+  background:
+    radial-gradient(circle at 20px 16px, #ff4d4d 7px, transparent 8px) 0 0 / 160px 28px,
+    radial-gradient(circle at 60px 16px, #ffd75e 7px, transparent 8px) 0 0 / 160px 28px,
+    radial-gradient(circle at 100px 16px, #5ee38a 7px, transparent 8px) 0 0 / 160px 28px,
+    radial-gradient(circle at 140px 16px, #5ec8ff 7px, transparent 8px) 0 0 / 160px 28px,
+    linear-gradient(#222 0 0) 0 6px / 100% 2px no-repeat;
+  animation: twinkle 1.6s ease-in-out infinite alternate;
+}
+#snow { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.flake { position: absolute; top: -20px; color: #fff; animation: fall linear infinite; }
+@keyframes fall { to { transform: translate(30px, 110vh) rotate(360deg); } }
+@keyframes twinkle { to { filter: brightness(.55); } }
+@keyframes pop { from { transform: scale(.8); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; }
+  #snow { display: none; }
+}

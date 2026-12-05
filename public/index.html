@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Christmas Wish Exchange</title>
+  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="snow" aria-hidden="true"></div>
+  <div class="lights" aria-hidden="true"></div>
+
+  <main>
+    <header>
+      <div class="star" aria-hidden="true">★</div>
+      <h1>Christmas Wish Exchange</h1>
+      <p>Leave a little cheer for a stranger, and unwrap one in return. 🎄</p>
+    </header>
+
+    <form id="form" class="card">
+      <label for="name">Your name <small>(optional)</small></label>
+      <input id="name" maxlength="30" placeholder="A secret Santa" autocomplete="off">
+
+      <label for="message">Your message</label>
+      <textarea id="message" maxlength="300" rows="5" required placeholder="Wishing you a warm and happy Christmas..."></textarea>
+      <div id="count" class="count">0 / 300</div>
+
+      <p class="note">Your message may be shown to other visitors. Please don't include personal details.</p>
+      <p id="error" class="error" role="alert"></p>
+      <button id="send" type="submit">🎁 Send &amp; unwrap a gift</button>
+    </form>
+
+    <section id="result" class="card gift" hidden aria-live="polite">
+      <h2 id="resultTitle">A gift for you!</h2>
+      <blockquote id="giftMessage"></blockquote>
+      <p id="giftName" class="from"></p>
+      <p id="pending" class="note" hidden>Your message will appear to others once it has been approved.</p>
+      <button id="again" type="button">✍️ Write another</button>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
