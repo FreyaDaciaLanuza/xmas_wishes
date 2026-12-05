@@ -1,14 +1,16 @@
 require('dotenv').config();
 const path = require('path');
+const crypto = require('crypto');
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const { MongoClient } = require('mongodb');
+const { MongoClient, ObjectId } = require('mongodb');
 
 const {
   MONGODB_URI,
   DB_NAME = 'christmas',
   PORT = 3000,
   REQUIRE_APPROVAL = 'false',
+  ADMIN_CODE = '',
 } = process.env;
 
 const MAX_MESSAGE = 300;
@@ -91,6 +93,54 @@ function createApp(getMessages) {
     } catch (err) {
       console.error(err);
       res.status(500).json({ error: 'Something went wrong. Please try again.' });
+    }
+  });
+
+  // ---- Admin: the secret code is checked here, on the server, for every request ----
+  const adminLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    skipSuccessfulRequests: true, // only wrong guesses count
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { error: 'Too many wrong codes. Try again later.' },
+  });
+
+  const hash = (text) => crypto.createHash('sha256').update(text.toLowerCase()).digest();
+
+  function requireAdmin(req, res, next) {
+    // Admin stays switched off unless a code of at least 8 characters is set.
+    const ok = ADMIN_CODE.length >= 8
+      && crypto.timingSafeEqual(hash(req.get('x-admin-code') || ''), hash(ADMIN_CODE));
+    if (!ok) return res.status(401).json({ error: 'Not allowed.' });
+    next();
+  }
+
+  app.get('/api/admin/messages', adminLimiter, requireAdmin, async (req, res) => {
+    try {
+      const messages = await getMessages();
+      const list = await messages
+        .find({}, { projection: { senderId: 0 } })
+        .sort({ createdAt: -1 })
+        .limit(1000)
+        .toArray();
+      res.set('Cache-Control', 'no-store').json(list);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: 'Could not load entries.' });
+    }
+  });
+
+  app.delete('/api/admin/messages/:id', adminLimiter, requireAdmin, async (req, res) => {
+    try {
+      if (!ObjectId.isValid(req.params.id)) return res.status(400).json({ error: 'Bad ID.' });
+      const messages = await getMessages();
+      const { deletedCount } = await messages.deleteOne({ _id: new ObjectId(req.params.id) });
+      if (!deletedCount) return res.status(404).json({ error: 'Entry not found.' });
+      res.json({ deleted: true });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: 'Could not delete.' });
     }
   });
 

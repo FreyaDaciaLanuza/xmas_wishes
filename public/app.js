@@ -69,3 +69,82 @@ $('again').addEventListener('click', () => {
   $('form').hidden = false;
   $('message').focus();
 });
+
+// ---- Admin: press Ctrl + U, type your secret code, press Enter ----
+let typed = null; // null means we are not listening for a code
+let adminCode = '';
+let timer;
+
+document.addEventListener('keydown', (event) => {
+  if (event.ctrlKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === 'u') {
+    event.preventDefault(); // stops the browser's "view source"
+    typed = '';
+    clearTimeout(timer);
+    timer = setTimeout(() => { typed = null; }, 15000);
+    return;
+  }
+  if (typed === null) return;
+  if (event.key === 'Escape') { typed = null; return; }
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    adminCode = typed;
+    typed = null;
+    openAdmin();
+    return;
+  }
+  if (event.key === 'Backspace') typed = typed.slice(0, -1);
+  else if (event.key.length === 1) typed += event.key;
+  else return;
+  event.preventDefault();
+});
+
+async function adminFetch(url, method = 'GET') {
+  const response = await fetch(url, { method, headers: { 'x-admin-code': adminCode } });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+
+function element(tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text; // never innerHTML: entries come from strangers
+  return node;
+}
+
+async function openAdmin() {
+  let entries;
+  try {
+    entries = await adminFetch('/api/admin/messages');
+  } catch (err) {
+    alert(err.message);
+    return;
+  }
+  const list = $('adminList');
+  list.replaceChildren();
+  const showCount = () => { $('adminCount').textContent = `${list.children.length} entries`; };
+
+  for (const entry of entries) {
+    const item = document.createElement('li');
+    const when = new Date(entry.createdAt).toLocaleString();
+    const status = entry.approved ? '' : ' (not approved)';
+    const remove = element('button', 'Delete');
+    remove.type = 'button';
+    remove.addEventListener('click', async () => {
+      if (!confirm('Delete this entry for good?')) return;
+      try {
+        await adminFetch(`/api/admin/messages/${entry._id}`, 'DELETE');
+        item.remove();
+        showCount();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+    item.append(element('p', entry.message), element('small', `${entry.name}, ${when}${status}`), remove);
+    list.append(item);
+  }
+  showCount();
+  $('admin').showModal();
+}
+
+$('adminClose').addEventListener('click', () => $('admin').close());
+$('admin').addEventListener('close', () => { adminCode = ''; $('adminList').replaceChildren(); });
