@@ -61,3 +61,8 @@ dialog::backdrop { background: #000a; }
 #adminList button { display: block; width: auto; padding: 6px 16px; margin-top: 8px; }
 #adminList button { display: inline-block; margin-right: 8px; }
 #adminList button.approve { background: #1d5c46; }
+footer {
+  position: relative; margin-top: 40px; text-align: center;
+  font-family: Georgia, 'Times New Roman', serif; font-size: 1.1rem; color: #fff8e7a6;
+}
+footer span { white-space: nowrap; }
