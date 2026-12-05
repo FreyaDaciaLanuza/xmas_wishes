@@ -15,14 +15,8 @@ const MAX_MESSAGE = 300;
 const MAX_NAME = 30;
 const needsApproval = REQUIRE_APPROVAL.toLowerCase() === 'true';
 
-// Starter messages so the very first visitors still receive something.
-const SEEDS = [
-  { name: 'An elf', message: 'May your cocoa be warm and your holidays be gentle.' },
-  { name: 'A neighbor', message: 'Merry Christmas! I hope someone makes you smile today.' },
-  { name: 'A snowman', message: 'You made it through another year. Be proud of yourself!' },
-  { name: 'A friend', message: 'Wishing you good food, good company and a good long nap.' },
-  { name: 'A reindeer', message: 'Maligayang Pasko! May your home be full of joy.' },
-];
+// The first 11 entries only send. From the 12th entry on, senders also receive.
+const SEND_ONLY_COUNT = 11;
 
 // Add words you want to reject, in lowercase.
 const BLOCKED_WORDS = ['fuck', 'shit', 'bitch', 'putangina', 'gago'];
@@ -70,12 +64,16 @@ function createApp(getMessages) {
 
       const messages = await getMessages();
 
-      // Pick the gift BEFORE saving, so you can never receive the message you just sent.
-      const filter = { approved: true };
-      if (senderId) filter.senderId = { $ne: senderId };
-      const [gift] = await messages
-        .aggregate([{ $match: filter }, { $sample: { size: 1 } }])
-        .toArray();
+      // Count and pick BEFORE saving, so you can never receive the message you just sent.
+      // 'seed' skips the old starter messages that may still be in your database.
+      const earlier = await messages.countDocuments({ senderId: { $ne: 'seed' } });
+      const sendOnly = earlier < SEND_ONLY_COUNT;
+
+      let gift;
+      if (!sendOnly) {
+        const filter = { approved: true, senderId: { $nin: ['seed', senderId].filter(Boolean) } };
+        [gift] = await messages.aggregate([{ $match: filter }, { $sample: { size: 1 } }]).toArray();
+      }
 
       await messages.insertOne({
         name,
@@ -88,6 +86,7 @@ function createApp(getMessages) {
       res.status(201).json({
         received: gift ? { name: gift.name, message: gift.message } : null,
         pending: needsApproval,
+        sendOnly,
       });
     } catch (err) {
       console.error(err);
@@ -108,11 +107,6 @@ async function connect() {
   const messages = client.db(DB_NAME).collection('messages');
   await messages.createIndex({ approved: 1 });
 
-  if ((await messages.countDocuments()) === 0) {
-    await messages.insertMany(
-      SEEDS.map((s) => ({ ...s, senderId: 'seed', approved: true, createdAt: new Date() }))
-    );
-  }
   return messages;
 }
 

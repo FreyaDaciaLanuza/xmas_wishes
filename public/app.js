@@ -45,9 +45,11 @@ $('form').addEventListener('submit', async (event) => {
     if (!response.ok) throw new Error(data.error);
 
     // textContent (never innerHTML) keeps visitors' messages from running as code
-    $('giftMessage').textContent = data.received
-      ? data.received.message
-      : 'You are the first! Come back soon to unwrap a message.';
+    $('resultTitle').textContent = data.received ? 'A gift for you!' : 'Wish received!';
+    let text = 'There is no message to unwrap just yet.';
+    if (data.sendOnly) text = "Thank you! You're one of our first senders, helping fill Santa's sack for others.";
+    if (data.received) text = data.received.message;
+    $('giftMessage').textContent = text;
     $('giftName').textContent = data.received ? `— ${data.received.name}` : '';
     $('pending').hidden = !data.pending;
     $('form').hidden = true;
@@ -56,7 +58,7 @@ $('form').addEventListener('submit', async (event) => {
     $('error').textContent = err.message || 'Could not send. Check your connection.';
   } finally {
     $('send').disabled = false;
-    $('send').textContent = '🎁 Send & unwrap a gift';
+    $('send').textContent = '🎁 Send my wish';
   }
 });
 
