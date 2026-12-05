@@ -44,15 +44,7 @@ function createApp(getMessages) {
   app.use(express.json({ limit: '5kb' }));
   app.use(express.static(path.join(__dirname, 'public')));
 
-  const limiter = rateLimit({
-    windowMs: 60 * 1000,
-    limit: 5,
-    standardHeaders: 'draft-7',
-    legacyHeaders: false,
-    message: { error: 'Santa needs a breather. Please try again in a minute.' },
-  });
-
-  app.post('/api/messages', limiter, async (req, res) => {
+  app.post('/api/messages', async (req, res) => {
     try {
       const message = clean(req.body?.message);
       const name = clean(req.body?.name) || 'A secret Santa';
