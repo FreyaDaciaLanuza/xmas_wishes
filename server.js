@@ -42,9 +42,9 @@ function rejectionReason(text) {
   return null;
 }
 
-function createApp(messages) {
+function createApp(getMessages) {
   const app = express();
-  app.set('trust proxy', 1); // needed behind Render's proxy so rate limits are per visitor
+  app.set('trust proxy', 1); // needed behind a hosting proxy so rate limits are per visitor
   app.use(express.json({ limit: '5kb' }));
   app.use(express.static(path.join(__dirname, 'public')));
 
@@ -67,6 +67,8 @@ function createApp(messages) {
       if (name.length > MAX_NAME) return res.status(400).json({ error: `Keep your name under ${MAX_NAME} characters.` });
       const reason = rejectionReason(`${name} ${message}`);
       if (reason) return res.status(400).json({ error: reason });
+
+      const messages = await getMessages();
 
       // Pick the gift BEFORE saving, so you can never receive the message you just sent.
       const filter = { approved: true };
@@ -96,12 +98,12 @@ function createApp(messages) {
   return app;
 }
 
-async function main() {
-  if (!MONGODB_URI) {
-    console.error('Missing MONGODB_URI. Copy .env.example to .env and fill it in.');
-    process.exit(1);
-  }
-  const client = new MongoClient(MONGODB_URI);
+// Connect on first use and reuse the connection. Vercel never calls a "main" function.
+let connection;
+
+async function connect() {
+  if (!MONGODB_URI) throw new Error('Missing the MONGODB_URI environment variable.');
+  const client = new MongoClient(MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
   await client.connect();
   const messages = client.db(DB_NAME).collection('messages');
   await messages.createIndex({ approved: 1 });
@@ -111,15 +113,28 @@ async function main() {
       SEEDS.map((s) => ({ ...s, senderId: 'seed', approved: true, createdAt: new Date() }))
     );
   }
-
-  createApp(messages).listen(PORT, () => console.log(`Ho ho ho! Running at http://localhost:${PORT}`));
+  return messages;
 }
 
+function getMessages() {
+  if (!connection) {
+    connection = connect().catch((err) => {
+      connection = undefined; // try again on the next request
+      throw err;
+    });
+  }
+  return connection;
+}
+
+const app = createApp(getMessages);
+
+// On your computer (or Render), start a server. On Vercel, the exported app is used instead.
 if (require.main === module) {
-  main().catch((err) => {
-    console.error('Could not start:', err.message);
-    process.exit(1);
-  });
+  app.listen(PORT, () => console.log(`Ho ho ho! Running at http://localhost:${PORT}`));
+  getMessages()
+    .then(() => console.log('Connected to MongoDB.'))
+    .catch((err) => console.error('Database problem:', err.message));
 }
 
-module.exports = { createApp };
+module.exports = app;
+module.exports.createApp = createApp;
